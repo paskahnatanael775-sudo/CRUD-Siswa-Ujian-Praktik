@@ -8,79 +8,111 @@ use Illuminate\Http\Request;
 class MajorController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Menampilkan daftar siswa.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $jurusan = Major::all();
-        return view('pages.jurusan.jurusan', compact('jurusan'));
+        $search = $request->search;
+
+        $siswa = Major::query()
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nomer_induk', 'like', "%{$search}%")
+                        ->orWhere('nama_lengkap', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('pages.siswa.siswa', compact('siswa', 'search'));
     }
 
-
     /**
-     * Show the form for creating a new resource.
+     * Menampilkan form tambah siswa.
      */
     public function create()
     {
-        return view('pages.jurusan.jurusan-tambah');
+        return view('pages.siswa.siswa-tambah');
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Menyimpan data siswa.
      */
     public function store(Request $request)
     {
-        request()->validate([
-            'nama_jurusan' => 'required',
+        $validated = $request->validate([
+            'nomer_induk' => 'required|string|max:20|unique:siswas,nomer_induk',
+            'nama_lengkap' => 'required|string|max:100',
+            'jenis_kelamin' => 'required|in:Laki-laki,Perempuan',
+            'tempat_lahir' => 'required|string|max:100',
+            'tanggal_lahir' => 'required|date',
+            'alamat' => 'required|string',
+            'nomer_telepon' => 'required|string|max:20',
+            'email' => 'required|email|max:100',
         ]);
 
-        Major::create([
-            'nama_jurusan' => $request->nama_jurusan,
-        ]);
+        Major::create($validated);
 
-        return redirect('/jurusan')->with
-        ('success', 'Data Berhasil Ditambahkan');
+        return redirect('/siswa')->with(
+            'success',
+            'Data Siswa Berhasil Ditambahkan'
+        );
     }
 
     /**
-     * Display the specified resource.
+     * Menampilkan detail siswa.
      */
-    public function show(Major $major)
+    public function show($id)
     {
-        //
+        $major = Major::findOrFail($id);
+
+        return view('pages.siswa.siswa-detail', compact('major'));
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Menampilkan form edit siswa.
      */
     public function edit(Major $major)
     {
-        return view('pages.jurusan.jurusan-edit', compact('major'));
+        return view('pages.siswa.siswa-edit', compact('major'));
     }
 
     /**
-     * Update the specified resource in storage.
+     * Memperbarui data siswa.
      */
     public function update(Request $request, Major $major)
     {
-        $request->validate([
-            'nama_jurusan' => 'required',
+        $validated = $request->validate([
+            'nomer_induk' => 'required|string|max:20|unique:siswas,nomer_induk,' . $major->id,
+            'nama_lengkap' => 'required|string|max:100',
+            'jenis_kelamin' => 'required|in:Laki-laki,Perempuan',
+            'tempat_lahir' => 'required|string|max:100',
+            'tanggal_lahir' => 'required|date',
+            'alamat' => 'required|string',
+            'nomer_telepon' => 'required|string|max:20',
+            'email' => 'required|email|max:100',
         ]);
 
-        $major->update([
-            'nama_jurusan' => $request->nama_jurusan,
-        ]);
+        $major->update($validated);
 
-        return redirect('/jurusan')->with('success', 'Data Berhasil Diubah');
+        return redirect('/siswa')->with(
+            'success',
+            'Data Siswa Berhasil Diubah'
+        );
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Menghapus data siswa.
      */
     public function destroy(Major $major)
     {
         $major->delete();
 
-        return redirect('/jurusan')->with('success', 'Data Berhasil Dihapus');
+        return redirect('/siswa')->with(
+            'success',
+            'Data Siswa Berhasil Dihapus'
+        );
     }
 }
